@@ -562,6 +562,8 @@ public static class Program
                 {
                     return;
                 }
+                string userSplit = ConfigHandler.Config.GetString("user_split", ": ");
+                string botSplit = ConfigHandler.Config.GetString("bot_split", ":");
                 string prior = priors.Select(m => $"{m.Name}: {m.Text}\n").Reverse().JoinString("");
                 string input = message.Content.Replace($"<@{Client.CurrentUser.Id}>", "").Replace($"<@!{Client.CurrentUser.Id}>", "").Trim();
                 Console.WriteLine($"Got input: {prior} {input}");
@@ -608,7 +610,7 @@ public static class Program
                         if (isImagePrompt is not null)
                         {
                             string isImagePromptText = FillPromptTags(ConfigHandler.Config.GetStringList($"pre_prompts.{isImagePrompt}").JoinString("\n") + "\n");
-                            string priorShort = priors.Take(2).Select(m => $"{(m.IsBot ? "Bot" : "User")}: {m.Text}\n").Reverse().JoinString("");
+                            string priorShort = priors.Take(2).Select(m => $"{(m.IsBot ? "Bot" : "User")}{userSplit}{m.Text}\n").Reverse().JoinString("");
                             LLMParams paramsToUse = llmParams with { max_new_tokens = 10, repetition_penalty = 1 };
                             string isImageAnswer = await TextGenAPI.SendRequest($"{isImagePromptText}{priorShort}User: {input}\n{botName}:", null, paramsToUse);
                             Console.WriteLine($"Got is image answer for '{input}': {isImageAnswer}");
@@ -658,7 +660,7 @@ public static class Program
                     }
                     else
                     {
-                        res = await TextGenAPI.SendRequest($"{prePrompt}{prior}{user}: {input}\n{botName}:", $"{negativePrompt}{prior}{user}: {input}\n{botName}:", paramsToUse);
+                        res = await TextGenAPI.SendRequest($"{prePrompt}{prior}{user}{userSplit}{input}\n{botName}{botSplit}", $"{negativePrompt}{prior}{user}{userSplit}{input}\n{botName}{botSplit}", paramsToUse);
                     }
                     int line = res.IndexOf("\n#");
                     if (line != -1)
