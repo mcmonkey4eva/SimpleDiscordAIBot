@@ -270,6 +270,11 @@ public static class TextGenAPI
 
     public static async Task<string> SendRequest(string prompt, string negativePrompt, LLMParams llmParam)
     {
+        string startWith = ConfigHandler.Config.GetString("start_with", null);
+        if (startWith is not null)
+        {
+            prompt += startWith;
+        }
         JObject jData = new()
         {
             ["prompt"] = prompt,

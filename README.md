@@ -52,6 +52,8 @@ user_name_default: Human
 # Always used
 bot_name: Assistant
 prefix: \x### \x
+# If you need to prefix replies with something, feed that here. Will not be retained between messages.
+start_with: <|im_start|>assistant\n
 
 # Optionally, configure any text gen params you want. Anything text-generation-webui shows under Parameters is valid here.
 textgen_params:
