@@ -217,7 +217,7 @@ public static class TextGenAPI
     {
         Console.WriteLine("will send unload model");
         await Client.PostAsync($"{ConfigHandler.Config.GetString("textgen_url")}/v1/internal/model/unload", new StringContent("{}"), Program.GlobalCancel.Token);
-        await Task.Delay(TimeSpan.FromSeconds(2)); // text gen seems to not properly wait for unload now?? Eck.
+        await Task.Delay(TimeSpan.FromSeconds(1));
     }
 
     public static async Task LoadModel(string name, string[] loras)
