@@ -6,7 +6,7 @@ This is a personal project, not an important or public-intended one, and as such
 
 Use it if you want. Yoink the code if you want. Do whatever you want.
 
-It's hardcoded to use the tools I prefer (eg text-gen-webui), so, if you want different ones, feel free to fork and change the code for yourself.
+It's hardcoded to use the tools I prefer (current llama-server for text and SwarmUI for images), so, if you want different ones, feel free to fork and change the code for yourself.
 
 # Usage
 
@@ -25,8 +25,8 @@ It's hardcoded to use the tools I prefer (eg text-gen-webui), so, if you want di
 # Requirements
 
 - A [registered Discord bot](https://discord.com/developers/applications) with message content intent enabled.
-- [DotNET SDK 7.0](https://dotnet.microsoft.com/en-us/download/dotnet/7.0)
-- [Text-Generation-WebUI](https://github.com/oobabooga/text-generation-webui) for running the LLM (Language Model) backend part, with a model of your choosing installed on it and working. Launch it with `--api --api-blocking-port 7861` (feel free to choose your own port, just don't reuse the main UI's port. Also don't expose it to the open internet)
+- [DotNET SDK 8.0](https://dotnet.microsoft.com/en-us/download/dotnet/8.0)
+- [llama-server](https://github.com/ggml-org/llama.cpp/) for running the LLM (Language Model) backend part, with a model of your choosing installed on it and working. Launch it with `--api --api-blocking-port 7861` (feel free to choose your own port, just don't reuse the main UI's port. Also don't expose it to the open internet)
 - [SwarmUI](https://github.com/mcmonkeyprojects/SwarmUI) if you want image generation. Launch it as normal. Make sure it's visible to the bot, and probably not to the open internet.
     - If the Swarm instance is on the same GPU and you want to avoid VRAM issues:
         - in the Backends tab edit Comfy and add `--disable-smart-memory` to `ExtraArgs`
@@ -40,7 +40,7 @@ It's hardcoded to use the tools I prefer (eg text-gen-webui), so, if you want di
 - Make a folder named `config/` and make a file in it named `config.fds`, inside that put this content:
 
 ```yml
-# Text-Generation-WebUI
+# Text generation server config (eg llama-server)
 textgen_url: http://127.0.0.1:7860
 # Max timeout for a text response, in minutes.
 textgen_timeout: 2
@@ -64,7 +64,7 @@ bot_split: :
 # Optional configurable format for users in history - 'name' for standard name logic, 'username' for raw direct username
 history_user_format: {{name}}{{user_split}}{{message}}
 
-# Optionally, configure any text gen params you want. Anything text-generation-webui shows under Parameters is valid here.
+# Optionally, configure any text gen params you want. Must be valid http api config servers for llama-server's /v1/completions
 textgen_params:
     top_p: 0.9
     top_k: 0
@@ -162,7 +162,7 @@ guilds:
 
 The MIT License (MIT)
 
-Copyright (c) 2023-2024 Alex "mcmonkey" Goodwin
+Copyright (c) 2023-2026 Alex "mcmonkey" Goodwin
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
