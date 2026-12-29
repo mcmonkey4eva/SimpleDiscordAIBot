@@ -677,12 +677,12 @@ public static class Program
                     {
                         res = res[..line];
                     }
+                    res = res.Replace("\\", "\\\\").Replace("<", "\\<").Replace(">", "\\>").Replace("@", "\\@ ").Replace("[", "\\[").Replace("]", "\\]").Replace("http://", "").Replace("https://", "").Trim();
                     if (res.Length > 1900)
                     {
                         res = res[0..1900] + "...";
                     }
                     Console.WriteLine($"\n\n{currentTurn}{res}{messageEnd}\n");
-                    res = res.Replace("\\", "\\\\").Replace("<", "\\<").Replace(">", "\\>").Replace("@", "\\@ ").Replace("[", "\\[").Replace("]", "\\]").Replace("http://", "").Replace("https://", "").Trim();
                     if (string.IsNullOrWhiteSpace(res))
                     {
                         res = "[Error]";
