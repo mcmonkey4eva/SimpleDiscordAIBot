@@ -59,6 +59,8 @@ start_with: <|im_start|>assistant\n
 # User split is normally ': ', bot split is normally ':', separator between name and message.
 user_split: : \x
 bot_split: :
+# Optional configurable format for users in history - 'name' for standard name logic, 'username' for raw direct username
+history_user_format: {{name}}{{user_split}}{{message}}
 
 # Optionally, configure any text gen params you want. Anything text-generation-webui shows under Parameters is valid here.
 textgen_params:

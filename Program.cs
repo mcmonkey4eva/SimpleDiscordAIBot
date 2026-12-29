@@ -549,13 +549,9 @@ public static class Program
                             return;
                         }
                         string aname = AlphanumericMatcher.TrimToMatches(ref2.AuthorName);
-                        if (aname.Length < 3)
-                        {
-                            aname = ConfigHandler.Config.GetString("user_name_default");
-                        }
                         string msgRef = ref2.Content.Replace($"<@{Client.CurrentUser.Id}>", "").Replace($"<@!{Client.CurrentUser.Id}>", "").Trim();
                         priors.Add(new(true, botName, refMessage.Content));
-                        priors.Add(new(false, $"{prefix}{aname}", msgRef));
+                        priors.Add(new(false, aname, msgRef));
                         refMessage = ref2.RefId == 0 ? null : await GetMessageCached(message.Channel.Id, ref2.RefId);
                     }
                 }
@@ -566,7 +562,18 @@ public static class Program
                 string userSplit = ConfigHandler.Config.GetString("user_split", ": ");
                 string botSplit = ConfigHandler.Config.GetString("bot_split", ":");
                 string messageEnd = ConfigHandler.Config.GetString("message_end", "\n");
-                string prior = priors.Select(m => $"{m.Name}{userSplit}{m.Text}{messageEnd}").Reverse().JoinString("");
+                string historyUserFormat = ConfigHandler.Config.GetString("history_user_format", "{{name}}{{user_split}}{{message}}");
+                string FormatHistoryMessage(MessageHolder m)
+                {
+                    if (m.IsBot)
+                    {
+                        return $"{m.Name}{userSplit}{m.Text}{messageEnd}";
+                    }
+                    string name = m.Name.Length < 3 ? user : prefix + m.Name;
+                    return FillPromptTags(historyUserFormat, m.Name).Replace("{{name}}", name).Replace("{{user_split}}", userSplit).Replace("{{message}}", m.Text) + messageEnd;
+                }
+                string[] history = [.. priors.Select(FormatHistoryMessage).Reverse()];
+                string prior = history.JoinString("");
                 string input = message.Content.Replace($"<@{Client.CurrentUser.Id}>", "").Replace($"<@!{Client.CurrentUser.Id}>", "").Trim();
                 Console.WriteLine($"Got input: {prior} {input}");
                 bool doImage = false;
@@ -574,9 +581,9 @@ public static class Program
                 string imagePromptReplaceMe = "{prompt}";
                 string prePrompt = "";
                 string negativePrompt = null;
-                string FillPromptTags(string prompt)
+                string FillPromptTags(string prompt, string username = null)
                 {
-                    return prompt.Replace("{{user}}", user).Replace("{{username}}", rawUser).Replace("{{char}}", botName).Replace("{{bot}}", botName).Replace("{{date}}", DateTimeOffset.Now.ToString("yyyy-MM-dd HH:mm"));
+                    return prompt.Replace("{{user}}", user).Replace("{{username}}", username ?? rawUser).Replace("{{char}}", botName).Replace("{{bot}}", botName).Replace("{{date}}", DateTimeOffset.Now.ToString("yyyy-MM-dd HH:mm"));
                 }
                 if (input.StartsWith("[nopreprompt]"))
                 {
@@ -612,9 +619,9 @@ public static class Program
                         if (isImagePrompt is not null)
                         {
                             string isImagePromptText = FillPromptTags(ConfigHandler.Config.GetStringList($"pre_prompts.{isImagePrompt}").JoinString("\n") + "\n");
-                            string priorShort = priors.Take(2).Select(m => $"{(m.IsBot ? "Bot" : "User")}{userSplit}{m.Text}{messageEnd}").Reverse().JoinString("");
+                            string priorShort = history.TakeLast(2).JoinString("");
                             LLMParams paramsToUse = llmParams with { max_new_tokens = 10, repetition_penalty = 1 };
-                            string isImageAnswer = await TextGenAPI.SendRequest($"{isImagePromptText}{priorShort}User{userSplit}{input}{messageEnd}{botName}{botSplit}", null, paramsToUse);
+                            string isImageAnswer = await TextGenAPI.SendRequest($"{isImagePromptText}{priorShort}{user}{userSplit}{input}{messageEnd}{botName}{botSplit}", null, paramsToUse);
                             Console.WriteLine($"Got is image answer for '{input}': {isImageAnswer}");
                             if (isImageAnswer.ToLowerFast().Trim().StartsWith("image"))
                             {
