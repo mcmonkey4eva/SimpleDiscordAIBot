@@ -10,10 +10,7 @@ using System.Net.Http.Headers;
 using Discord.Rest;
 using System.Net;
 using System.Runtime.Loader;
-using ISImage = SixLabors.ImageSharp.Image;
-using ISImageRGBA32 = SixLabors.ImageSharp.Image<SixLabors.ImageSharp.PixelFormats.Rgba32>;
-using SixLabors.ImageSharp.Processing;
-using SixLabors.ImageSharp;
+using ImageMagick;
 
 namespace SimpleDiscordAIBot;
 
@@ -724,25 +721,23 @@ public static class Program
                     {
                         if (imgs.Count > 1)
                         {
-                            ISImage[] isImgs = [.. imgs.Select(i => ISImage.Load(i.Item1))];
-                            int sqrt = (int)Math.Ceiling(Math.Sqrt(isImgs.Length));
-                            int width = 0, height = 0;
-                            for (int i = 0; i < isImgs.Length; i++)
+                            using MagickImageCollection images = new();
+                            uint width = 0, height = 0;
+                            foreach ((byte[] data, _) in imgs)
                             {
-                                width = Math.Max(width, isImgs[i].Width);
-                                height = Math.Max(height, isImgs[i].Height);
+                                MagickImage image = new(data);
+                                images.Add(image);
+                                width = Math.Max(width, image.Width);
+                                height = Math.Max(height, image.Height);
                             }
-                            int rows = (int)Math.Ceiling((double)isImgs.Length / sqrt);
-                            using ISImageRGBA32 img = new(width * sqrt, height * rows);
-                            for (int i = 0; i < isImgs.Length; i++)
+                            uint columns = (uint)Math.Ceiling(Math.Sqrt(images.Count));
+                            uint rows = (uint)Math.Ceiling((double)images.Count / columns);
+                            using MagickImage img = new(MagickColors.Transparent, width * columns, height * rows) { Quality = 75 };
+                            for (int i = 0; i < images.Count; i++)
                             {
-                                int x = (i % sqrt) * width, y = (i / sqrt) * height;
-                                img.Mutate(m => m.DrawImage(isImgs[i], new Point(x, y), 1));
+                                img.Composite(images[i], (int)(i % columns * width), (int)(i / columns * height), CompositeOperator.Over);
                             }
-                            using MemoryStream imgStream2 = new();
-                            img.SaveAsJpeg(imgStream2);
-                            imgStream2.Position = 0;
-                            imgs = [(imgStream2.ToArray(), "jpg")];
+                            imgs = [(img.ToByteArray(MagickFormat.Jpeg), "jpg")];
                         }
                         embedded.Description = $"<@{message.Author.Id}>'s AI-generated image";
                         ulong logChan = ConfigHandler.Config.GetUlong("image_log_channel").Value;

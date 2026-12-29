@@ -25,7 +25,7 @@ It's hardcoded to use the tools I prefer (current llama-server for text and Swar
 # Requirements
 
 - A [registered Discord bot](https://discord.com/developers/applications) with message content intent enabled.
-- [DotNET SDK 8.0](https://dotnet.microsoft.com/en-us/download/dotnet/8.0)
+- [DotNET SDK 8.0](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
 - [llama-server](https://github.com/ggml-org/llama.cpp/) for running the LLM (Language Model) backend part, with a model of your choosing installed on it and working. Launch it with `--api --api-blocking-port 7861` (feel free to choose your own port, just don't reuse the main UI's port. Also don't expose it to the open internet)
 - [SwarmUI](https://github.com/mcmonkeyprojects/SwarmUI) if you want image generation. Launch it as normal. Make sure it's visible to the bot, and probably not to the open internet.
     - If the Swarm instance is on the same GPU and you want to avoid VRAM issues:
