@@ -331,10 +331,24 @@ public static class TextGenAPI
             {
                 await Task.Delay(TimeSpan.FromSeconds(0.5), Program.GlobalCancel.Token);
             }
-            HttpResponseMessage response = await Client.PostAsync($"{ConfigHandler.Config.GetString("textgen_url")}/v1/completions", new StringContent(serialized, StringConversionHelper.UTF8Encoding, "application/json"), Program.GlobalCancel.Token);
-            string responseText = await response.Content.ReadAsStringAsync();
-            Console.WriteLine($"Response {(int)response.StatusCode} {response.StatusCode} text: {responseText}");
-            string result = JObject.Parse(responseText)["choices"][0]["text"].ToString().Trim();
+            using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(Program.GlobalCancel.Token);
+            timeout.CancelAfter(Client.Timeout);
+            using StringContent content = new(serialized, StringConversionHelper.UTF8Encoding, "application/json");
+            JObject parsed;
+            while (true)
+            {
+                using HttpResponseMessage response = await Client.PostAsync($"{ConfigHandler.Config.GetString("textgen_url")}/v1/completions", content, timeout.Token);
+                string responseText = await response.Content.ReadAsStringAsync(timeout.Token);
+                Console.WriteLine($"Response {(int)response.StatusCode} {response.StatusCode} text: {responseText}");
+                parsed = JObject.Parse(responseText);
+                if (response.StatusCode != HttpStatusCode.ServiceUnavailable || (string)parsed["error"]?["message"] != "Loading model")
+                {
+                    response.EnsureSuccessStatusCode();
+                    break;
+                }
+                await Task.Delay(TimeSpan.FromSeconds(1), timeout.Token);
+            }
+            string result = parsed["choices"][0]["text"].ToString().Trim();
             if (result.StartsWith("<think>"))
             {
                 int endThink = result.IndexOf("</think>");
