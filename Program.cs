@@ -73,6 +73,7 @@ public record class LLMParams
     public bool skip_special_tokens = true;
     public bool ban_eos_token = false;
     public string[] stopping_strings = [];
+    public string start_with;
 }
 
 public static class SwarmAPI
@@ -271,7 +272,7 @@ public static class TextGenAPI
 
     public static async Task<string> SendRequest(string prompt, string negativePrompt, LLMParams llmParam)
     {
-        string startWith = ConfigHandler.Config.GetString("start_with", null);
+        string startWith = llmParam.start_with ?? ConfigHandler.Config.GetString("start_with", null);
         if (startWith is not null)
         {
             prompt += startWith;
@@ -620,7 +621,7 @@ public static class Program
                         {
                             string isImagePromptText = FillPromptTags(ConfigHandler.Config.GetStringList($"pre_prompts.{isImagePrompt}").JoinString("\n") + "\n");
                             string priorShort = history.TakeLast(2).JoinString("");
-                            LLMParams paramsToUse = llmParams with { max_new_tokens = 10, repetition_penalty = 1 };
+                            LLMParams paramsToUse = llmParams with { max_new_tokens = 10, repetition_penalty = 1, start_with = ConfigHandler.Config.GetString("is_image_prompt_start_with") };
                             string isImageAnswer = await TextGenAPI.SendRequest($"{isImagePromptText}{priorShort}{user}{userSplit}{input}{messageEnd}{botName}{botSplit}", null, paramsToUse);
                             Console.WriteLine($"Got is image answer for '{input}': {isImageAnswer}");
                             if (isImageAnswer.ToLowerFast().Trim().StartsWith("image"))

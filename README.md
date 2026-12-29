@@ -56,6 +56,8 @@ prefix: \x### \x
 message_end: \n
 # If you need to prefix replies with something, feed that here. Will not be retained between messages.
 start_with: <|im_start|>assistant\n
+# Help the bot not mess up the image vs other request.
+is_image_prompt_start_with: <|im_start|>assistant\n<think>It's time to identify image or not. I will just emit a clear answer of 'image' or 'other' to as required.</think>
 # User split is normally ': ', bot split is normally ':', separator between name and message.
 user_split: : \x
 bot_split: :
