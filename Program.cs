@@ -565,7 +565,8 @@ public static class Program
                 }
                 string userSplit = ConfigHandler.Config.GetString("user_split", ": ");
                 string botSplit = ConfigHandler.Config.GetString("bot_split", ":");
-                string prior = priors.Select(m => $"{m.Name}{userSplit}{m.Text}\n").Reverse().JoinString("");
+                string messageEnd = ConfigHandler.Config.GetString("message_end", "\n");
+                string prior = priors.Select(m => $"{m.Name}{userSplit}{m.Text}{messageEnd}").Reverse().JoinString("");
                 string input = message.Content.Replace($"<@{Client.CurrentUser.Id}>", "").Replace($"<@!{Client.CurrentUser.Id}>", "").Trim();
                 Console.WriteLine($"Got input: {prior} {input}");
                 bool doImage = false;
@@ -611,9 +612,9 @@ public static class Program
                         if (isImagePrompt is not null)
                         {
                             string isImagePromptText = FillPromptTags(ConfigHandler.Config.GetStringList($"pre_prompts.{isImagePrompt}").JoinString("\n") + "\n");
-                            string priorShort = priors.Take(2).Select(m => $"{(m.IsBot ? "Bot" : "User")}{userSplit}{m.Text}\n").Reverse().JoinString("");
+                            string priorShort = priors.Take(2).Select(m => $"{(m.IsBot ? "Bot" : "User")}{userSplit}{m.Text}{messageEnd}").Reverse().JoinString("");
                             LLMParams paramsToUse = llmParams with { max_new_tokens = 10, repetition_penalty = 1 };
-                            string isImageAnswer = await TextGenAPI.SendRequest($"{isImagePromptText}{priorShort}User{userSplit}{input}\n{botName}{botSplit}", null, paramsToUse);
+                            string isImageAnswer = await TextGenAPI.SendRequest($"{isImagePromptText}{priorShort}User{userSplit}{input}{messageEnd}{botName}{botSplit}", null, paramsToUse);
                             Console.WriteLine($"Got is image answer for '{input}': {isImageAnswer}");
                             if (isImageAnswer.ToLowerFast().Trim().StartsWith("image"))
                             {
@@ -654,6 +655,7 @@ public static class Program
                 using (message.Channel.EnterTypingState())
                 {
                     LLMParams paramsToUse = doImage ? llmParams with { max_new_tokens = ConfigHandler.Config.GetInt("max_image_tokens", llmParams.max_new_tokens).Value } : llmParams;
+                    string currentTurn = $"{user}{userSplit}{input}{messageEnd}{botName}{botSplit}";
                     string res;
                     if (doImage && !imagePrompt.Contains(imagePromptReplaceMe))
                     {
@@ -661,7 +663,7 @@ public static class Program
                     }
                     else
                     {
-                        res = await TextGenAPI.SendRequest($"{prePrompt}{prior}{user}{userSplit}{input}\n{botName}{botSplit}", $"{negativePrompt}{prior}{user}{userSplit}{input}\n{botName}{botSplit}", paramsToUse);
+                        res = await TextGenAPI.SendRequest($"{prePrompt}{prior}{currentTurn}", $"{negativePrompt}{prior}{currentTurn}", paramsToUse);
                     }
                     int line = res.IndexOf("\n#");
                     if (line != -1)
@@ -672,7 +674,7 @@ public static class Program
                     {
                         res = res[0..1900] + "...";
                     }
-                    Console.WriteLine($"\n\n{user}{userSplit}{input}\n{botName}{botSplit}{res}\n\n");
+                    Console.WriteLine($"\n\n{currentTurn}{res}{messageEnd}\n");
                     res = res.Replace("\\", "\\\\").Replace("<", "\\<").Replace(">", "\\>").Replace("@", "\\@ ").Replace("[", "\\[").Replace("]", "\\]").Replace("http://", "").Replace("https://", "").Trim();
                     if (string.IsNullOrWhiteSpace(res))
                     {

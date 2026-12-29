@@ -52,6 +52,8 @@ user_name_default: Human
 # Always used
 bot_name: Assistant
 prefix: \x### \x
+# What to append to the end of a message
+message_end: \n
 # If you need to prefix replies with something, feed that here. Will not be retained between messages.
 start_with: <|im_start|>assistant\n
 # User split is normally ': ', bot split is normally ':', separator between name and message.
