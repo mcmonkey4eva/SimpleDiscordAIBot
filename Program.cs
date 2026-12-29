@@ -672,7 +672,7 @@ public static class Program
                     {
                         res = res[0..1900] + "...";
                     }
-                    Console.WriteLine($"\n\n{user}: {input}\n{botName}: {res}\n\n");
+                    Console.WriteLine($"\n\n{user}{userSplit}{input}\n{botName}{botSplit}{res}\n\n");
                     res = res.Replace("\\", "\\\\").Replace("<", "\\<").Replace(">", "\\>").Replace("@", "\\@ ").Replace("[", "\\[").Replace("]", "\\]").Replace("http://", "").Replace("https://", "").Trim();
                     if (string.IsNullOrWhiteSpace(res))
                     {
