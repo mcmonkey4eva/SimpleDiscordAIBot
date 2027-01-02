@@ -44,7 +44,13 @@ It's hardcoded to use the tools I prefer (current llama-server for text and Swar
 textgen_url: http://127.0.0.1:7860
 # Max timeout for a text response, in minutes.
 textgen_timeout: 2
+# Token length limit configurations
 max_new_tokens: 1000
+max_think_tokens: 512
+# And specifically for generating image prompts
+max_image_tokens: 1000
+max_image_think_tokens: 512
+max_image_prompt_length: 600
 stopping_strings:
 - \n###
 # Used if the username is not valid plaintext (eg weird unicode stuff)

@@ -50,6 +50,7 @@ public static class Util
 public record class LLMParams
 {
     public int max_new_tokens = 1000;
+    public int? max_think_tokens;
     public bool do_sample = true;
     public float temperature = 0.7f;
     public float top_p = 0.9f;
@@ -272,6 +273,10 @@ public static class TextGenAPI
         string startWith = llmParam.start_with ?? ConfigHandler.Config.GetString("start_with", null);
         if (startWith is not null)
         {
+            if (llmParam.max_think_tokens >= 0 && startWith.TrimEnd().EndsWith("<think>"))
+            {
+                startWith = startWith.TrimEnd()[..^"<think>".Length];
+            }
             prompt += startWith;
         }
         JObject jData = new()
@@ -321,6 +326,14 @@ public static class TextGenAPI
                     _ => throw new Exception($"Unknown type {val.Internal.GetType()} for {key}")
                 };
             }
+        }
+        if (llmParam.max_think_tokens >= 0)
+        {
+            jData["reasoning_budget_tokens"] = llmParam.max_think_tokens.Value;
+            jData["reasoning_budget_start_tag"] = "<think>";
+            jData["reasoning_budget_end_tag"] = "</think>";
+            jData["reasoning_budget_message"] = "";
+            jData["preserved_tokens"] = new JArray("<think>", "</think>");
         }
         string serialized = JsonConvert.SerializeObject(jData);
         Console.WriteLine($"will send: {serialized}");
@@ -519,7 +532,8 @@ public static class Program
         LLMParams llmParams = new()
         {
             stopping_strings = [.. ConfigHandler.Config.GetStringList("stopping_strings").Select(s => s.Replace("\\n", "\n"))],
-            max_new_tokens = ConfigHandler.Config.GetInt("max_new_tokens", 1000).Value
+            max_new_tokens = ConfigHandler.Config.GetInt("max_new_tokens", 1000).Value,
+            max_think_tokens = ConfigHandler.Config.GetInt("max_think_tokens")
         };
         Client.MessageReceived += async (message) =>
         {
@@ -632,7 +646,7 @@ public static class Program
                         {
                             string isImagePromptText = FillPromptTags(ConfigHandler.Config.GetStringList($"pre_prompts.{isImagePrompt}").JoinString("\n") + "\n");
                             string priorShort = history.TakeLast(2).JoinString("");
-                            LLMParams paramsToUse = llmParams with { max_new_tokens = 10, repetition_penalty = 1, start_with = ConfigHandler.Config.GetString("is_image_prompt_start_with") };
+                            LLMParams paramsToUse = llmParams with { max_new_tokens = 10, max_think_tokens = null, repetition_penalty = 1, start_with = ConfigHandler.Config.GetString("is_image_prompt_start_with") };
                             string isImageAnswer = await TextGenAPI.SendRequest($"{isImagePromptText}{priorShort}{user}{userSplit}{input}{messageEnd}{botName}{botSplit}", null, paramsToUse);
                             Console.WriteLine($"Got is image answer for '{input}': {isImageAnswer}");
                             if (isImageAnswer.ToLowerFast().Trim().StartsWith("image"))
@@ -673,7 +687,7 @@ public static class Program
                 }
                 using (message.Channel.EnterTypingState())
                 {
-                    LLMParams paramsToUse = doImage ? llmParams with { max_new_tokens = ConfigHandler.Config.GetInt("max_image_tokens", llmParams.max_new_tokens).Value } : llmParams;
+                    LLMParams paramsToUse = doImage ? llmParams with { max_new_tokens = ConfigHandler.Config.GetInt("max_image_tokens", llmParams.max_new_tokens).Value, max_think_tokens = ConfigHandler.Config.GetInt("max_image_think_tokens", llmParams.max_think_tokens) } : llmParams;
                     string currentTurn = $"{user}{userSplit}{input}{messageEnd}{botName}{botSplit}";
                     string res;
                     if (doImage && !imagePrompt.Contains(imagePromptReplaceMe))
@@ -693,6 +707,10 @@ public static class Program
                     if (res.Length > 1900)
                     {
                         res = res[0..1900] + "...";
+                    }
+                    if (doImage && imagePrompt.Contains(imagePromptReplaceMe) && ConfigHandler.Config.GetInt("max_image_prompt_length") is int limit && limit > 0 && res.Length > limit)
+                    {
+                        res = res[..limit];
                     }
                     Console.WriteLine($"\n\n{currentTurn}{res}{messageEnd}\n");
                     if (string.IsNullOrWhiteSpace(res))
